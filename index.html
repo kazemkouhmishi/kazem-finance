@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>KAZEM FINANCE</title>
+  <link rel="manifest" href="/manifest.json" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, sans-serif; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; padding: 16px; padding-bottom: 80px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+    h1, h2, h3 { margin: 0 0 10px 0; font-size: 18px; }
+    label { display: block; font-size: 13px; color: #cbd5e1; margin-bottom: 4px; margin-top: 8px; }
+    input, select, textarea, button {
+      width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid #475569;
+      background: #0f172a; color: #f8fafc; font-size: 15px;
+    }
+    button { background: #2563eb; border: none; font-weight: bold; margin-top: 12px; cursor: pointer; }
+    button.secondary { background: #334155; }
+    button.danger { background: #dc2626; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat { background: #0f172a; padding: 10px; border-radius: 10px; border: 1px solid #334155; }
+    .stat small { color: #94a3b8; display: block; font-size: 12px; }
+    .stat strong { font-size: 16px; color: #38bdf8; }
+    .entry { border-bottom: 1px solid #334155; padding: 10px 0; font-size: 14px; }
+    .entry:last-child { border-bottom: none; }
+    .muted { color: #94a3b8; font-size: 12px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .topbar button { width: auto; margin: 0; padding: 8px 12px; font-size: 13px; }
+    .hidden { display: none; }
+    .msg { padding: 10px; border-radius: 10px; margin-top: 10px; font-size: 13px; background: #172554; }
+  </style>
+</head>
+<body>
+
+  <!-- بخش ورود -->
+  <div id="authSection" class="card">
+    <h1>KAZEM FINANCE</h1>
+    <p class="muted">ورود اختصاصی به حساب مالی شخصی</p>
+    <label>ایمیل</label>
+    <input id="emailInput" type="email" placeholder="example@mail.com" autocomplete="email" />
+    <label>رمز عبور</label>
+    <input id="passwordInput" type="password" placeholder="••••••••" autocomplete="current-password" />
+    <button id="loginBtn">ورود به حساب</button>
+    <button id="signupBtn" class="secondary">ساخت حساب کاربری جدید (فقط یک بار)</button>
+    <div id="authMsg" class="msg hidden"></div>
+  </div>
+
+  <!-- بخش اصلی اپ -->
+  <div id="appSection" class="hidden">
+    <div class="topbar">
+      <div>
+        <h1>KAZEM FINANCE</h1>
+        <span id="userEmailLabel" class="muted"></span>
+      </div>
+      <button id="logoutBtn" class="danger">خروج</button>
+    </div>
+
+    <!-- خلاصه سریع -->
+    <div class="card">
+      <h2>خلاصه وضعیت</h2>
+      <div class="row">
+        <div class="stat">
+          <small>تعداد ثبت‌ها</small>
+          <strong id="countStat">0</strong>
+        </div>
+        <div class="stat">
+          <small>جمع هزینه‌ها (تومان)</small>
+          <strong id="expenseStat">0</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- ثبت تراکنش جدید -->
+    <div class="card">
+      <h2>ثبت معامله / هزینه / طلب و بدهی</h2>
+      <label>نوع ثبت</label>
+      <select id="entryType">
+        <option value="buy">خرید دارایی</option>
+        <option value="sell">فروش دارایی</option>
+        <option value="expense">هزینه</option>
+        <option value="receivable">طلب از شخص</option>
+        <option value="payable">بدهی به شخص</option>
+        <option value="settlement">تسویه</option>
+      </select>
+
+      <div class="row">
+        <div>
+          <label>نوع دارایی / حساب</label>
+          <select id="assetCode">
+            <option value="USD">دلار (USD)</option>
+            <option value="EUR">یورو (EUR)</option>
+            <option value="GOLD_MELTED">طلای آب‌شده</option>
+            <option value="COIN">سکه</option>
+            <option value="IRR">تومان (نقد/هزینه)</option>
+          </select>
+        </div>
+        <div>
+          <label>مقدار</label>
+          <input id="quantity" type="number" step="any" placeholder="مثلاً 100 یا 2.5" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>نرخ واحد (تومان)</label>
+          <input id="unitPrice" type="number" step="any" placeholder="اختیاری برای هزینه" />
+        </div>
+        <div>
+          <label>مبلغ کل (تومان)</label>
+          <input id="totalAmount" type="number" step="any" placeholder="مبلغ کل به تومان" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>کارمزد (تومان)</label>
+          <input id="feeAmount" type="number" step="any" value="0" />
+        </div>
+        <div>
+          <label>طرف حساب / شخص</label>
+          <input id="counterparty" type="text" placeholder="نام شخص یا صرافی" />
+        </div>
+      </div>
+
+      <label>شرح / توضیح</label>
+      <input id="description" type="text" placeholder="توضیح کوتاه..." />
+
+      <button id="saveEntryBtn">ثبت در دیتابیس ابری</button>
+      <div id="appMsg" class="msg hidden"></div>
+    </div>
+
+    <!-- لیست آخرین ثبت‌ها -->
+    <div class="card">
+      <h2>آخرین ثبت‌ها</h2>
+      <div id="entriesList" class="muted">در حال بارگذاری...</div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://hdxoodehzmkhcqekiyow.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_i8BvNCNvqgmXDhYXkzrzYA_efYlVQj2';
+
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const authSection = document.getElementById('authSection');
+    const appSection = document.getElementById('appSection');
+    const userEmailLabel = document.getElementById('userEmailLabel');
+    const authMsg = document.getElementById('authMsg');
+    const appMsg = document.getElementById('appMsg');
+
+    function showBox(el, text) {
+      el.textContent = text;
+      el.classList.remove('hidden');
+    }
+
+    const qtyEl = document.getElementById('quantity');
+    const priceEl = document.getElementById('unitPrice');
+    const totalEl = document.getElementById('totalAmount');
+
+    function syncTotal() {
+      const q = parseFloat(qtyEl.value);
+      const p = parseFloat(priceEl.value);
+      if (!isNaN(q) && !isNaN(p) && q > 0 && p > 0) {
+        totalEl.value = Math.round(q * p);
+      }
+    }
+    qtyEl.addEventListener('input', syncTotal);
+    priceEl.addEventListener('input', syncTotal);
+
+    document.getElementById('loginBtn').addEventListener('click', async () => {
+      const email = document.getElementById('emailInput').value.trim();
+      const password = document.getElementById('passwordInput').value;
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) showBox(authMsg, 'خطا در ورود: ' + error.message);
+    });
+
+    document.getElementById('signupBtn').addEventListener('click', async () => {
+      const email = document.getElementById('emailInput').value.trim();
+      const password = document.getElementById('passwordInput').value;
+      const { error } = await sb.auth.signUp({ email, password });
+      if (error) {
+        showBox(authMsg, 'خطا در ساخت حساب: ' + error.message);
+      } else {
+        showBox(authMsg, 'حساب ساخته شد. اگر تایید ایمیل فعال است، ایمیلتان را چک کنید و سپس وارد شوید.');
+      }
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await sb.auth.signOut();
+    });
+
+    document.getElementById('saveEntryBtn').addEventListener('click', async () => {
+      const { data: { user } } = await sb.auth.getUser();
+      if (!user) return showBox(appMsg, 'ابتدا وارد حساب شوید.');
+
+      const entry_type = document.getElementById('entryType').value;
+      const asset_code = document.getElementById('assetCode').value;
+      const quantity = parseFloat(document.getElementById('quantity').value);
+      const unit_price_toman = parseFloat(document.getElementById('unitPrice').value) || 0;
+      const total_amount_toman = parseFloat(document.getElementById('totalAmount').value) || 0;
+      const fee_toman = parseFloat(document.getElementById('feeAmount').value) || 0;
+      const counterparty_name = document.getElementById('counterparty').value.trim() || null;
+      const description = document.getElementById('description').value.trim() || null;
+
+      if (isNaN(quantity) || quantity <= 0) {
+        return showBox(appMsg, 'مقدار باید بزرگ‌تر از صفر باشد.');
+      }
+
+      const { error } = await sb.from('ledger_entries').insert({
+        user_id: user.id,
+        entry_type,
+        asset_code,
+        quantity,
+        unit_price_toman,
+        total_amount_toman,
+        fee_toman,
+        counterparty_name,
+        description
+      });
+
+      if (error) {
+        showBox(appMsg, 'خطا در ثبت: ' + error.message);
+      } else {
+        showBox(appMsg, 'با موفقیت ثبت شد.');
+        document.getElementById('quantity').value = '';
+        document.getElementById('unitPrice').value = '';
+        document.getElementById('totalAmount').value = '';
+        document.getElementById('feeAmount').value = '0';
+        document.getElementById('counterparty').value = '';
+        document.getElementById('description').value = '';
+        loadEntries();
+      }
+    });
+
+    async function loadEntries() {
+      const listEl = document.getElementById('entriesList');
+      const { data, error } = await sb
+        .from('ledger_entries')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(20);
+
+      if (error) {
+        listEl.textContent = 'خطا در دریافت اطلاعات: ' + error.message;
+        return;
+      }
+
+      document.getElementById('countStat').textContent = data.length;
+      const totalExpenses = data
+        .filter(item => item.entry_type === 'expense')
+        .reduce((sum, item) => sum + Number(item.total_amount_toman || 0), 0);
+      document.getElementById('expenseStat').textContent = totalExpenses.toLocaleString('fa-IR');
+
+      if (!data.length) {
+        listEl.textContent = 'هنوز هیچ موردی ثبت نشده است.';
+        return;
+      }
+
+      listEl.innerHTML = data.map(item => `
+        <div class="entry">
+          <div><strong>${item.entry_type}</strong> — ${item.asset_code} | مقدار: ${item.quantity}</div>
+          <div class="muted">مبلغ: ${Number(item.total_amount_toman || 0).toLocaleString('fa-IR')} تومان ${item.counterparty_name ? '| طرف حساب: ' + item.counterparty_name : ''}</div>
+          ${item.description ? `<div class="muted">${item.description}</div>` : ''}
+        </div>
+      `).join('');
+    }
+
+    sb.auth.onAuthStateChange((event, session) => {
+      if (session && session.user) {
+        authSection.classList.add('hidden');
+        appSection.classList.remove('hidden');
+        userEmailLabel.textContent = session.user.email;
+        loadEntries();
+      } else {
+        appSection.classList.add('hidden');
+        authSection.classList.remove('hidden');
+      }
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
